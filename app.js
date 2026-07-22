@@ -1,24 +1,23 @@
-import 'dotenv/config';
+// payment-hub/app.js
+import 'dotenv/config'; // <-- Pre-loads process.env BEFORE other imports execute!
 import express from 'express';
-import cors from 'cors';
+import pool from './app/database/index.js'; 
 
 const app = express();
-const PORT = process.env.PORT || 4000;
-
-app.use(cors());
-
-// Webhook Raw Parsing (Can eventually be moved to /middleware)
-app.use('/webhooks', express.raw({ type: '*/*' }), (req, res, next) => {
-    req.rawBody = req.body;
-    next();
-});
+const PORT = process.env.PORT || 3001;
 
 app.use(express.json());
 
-app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'ok', service: 'payment-hub' });
-});
+// Start server and verify DB connection
+app.listen(PORT, async () => {
+  console.log(`💳 Payment Hub server running on port ${PORT}`);
 
-app.listen(PORT, () => {
-    console.log(`🚀 Payment Hub running on port ${PORT}`);
+  try {
+    const [rows] = await pool.query('SELECT NOW() AS currentTime, DATABASE() AS currentDb');
+    console.log(`✅ DB Connection Successful via @starkapp/database!`);
+    console.log(`   Connected to Database: "${rows[0].currentDb}"`);
+    console.log(`   DB Server Time: ${rows[0].currentTime}`);
+  } catch (err) {
+    console.error('❌ Failed to connect to MySQL database:', err.message);
+  }
 });
