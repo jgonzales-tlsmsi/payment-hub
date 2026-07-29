@@ -1,23 +1,19 @@
 // apps/payment-hub/app/db/index.js
 import { createMysqlPool } from "@starkapp/database";
-import dotenv from "dotenv";
-import path from "path";
-
-// Load environment variables relative to workspace execution root
-dotenv.config({ path: path.resolve(process.cwd(), "apps/payment-hub/.env") });
+import { env } from "../config/env.js";
 
 const pool = createMysqlPool({
-  host: process.env.PAYMENT_DB_HOST,
-  user: process.env.PAYMENT_DB_USER,
-  password: process.env.PAYMENT_DB_PASSWORD,
-  database: process.env.PAYMENT_DB_NAME,
-  port: process.env.PAYMENT_DB_PORT || 3306,
+  host: env.PAYMENT_DB_HOST,
+  user: env.PAYMENT_DB_USER,
+  password: env.PAYMENT_DB_PASSWORD,
+  database: env.PAYMENT_DB_NAME,
+  port: env.PAYMENT_DB_PORT, 
   connectionLimit: 50,
 });
 
 pool.getConnection()
   .then(conn => {
-    console.log(`🚀 Payment Hub connected to MySQL database: ${process.env.PAYMENT_DB_NAME}`);
+    console.log(`🚀 Payment Hub connected to MySQL database: ${env.PAYMENT_DB_NAME}`);
     conn.release();
   })
   .catch(err => {

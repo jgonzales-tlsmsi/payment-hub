@@ -1,20 +1,33 @@
-import pool from '../database/index.js';
-
-// 1. Creating the Transaction (Checkout Phase)
+import pool from '../db/index.js';
+import { TRANSACTION_STATUS, USER_TYPES } from '../config/constants.js';
 
 /**
- * Creates a new transaction record when a user initiates a checkout.
- * Defaults to 'pending' status.
+ * Creates a new transaction record during checkout.
  */
-export async function createTransaction({ userId, amount, currency, provider, referenceId }) {
+export async function createTransaction({ 
+  userId, 
+  userType = USER_TYPES.USER, 
+  amount, 
+  currency, 
+  provider, 
+  referenceId 
+}) {
   const query = `
-    INSERT INTO transactions (user_id, amount, currency, provider, reference_id, status, created_at, updated_at)
-    VALUES ($1, $2, $3, $4, $5, 'pending', NOW(), NOW())
-    RETURNING id, reference_id, status;
+    INSERT INTO transactions (user_id, user_type, amount, currency, provider, reference_id, status, created_at, updated_at)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+    RETURNING id, reference_id, user_id, user_type, amount, currency, status, created_at;
   `;
 
   try {
-    const result = await pool.query(query, [userId, amount, currency, provider, referenceId]);
+    const result = await pool.query(query, [
+      userId, 
+      userType, 
+      amount, 
+      currency, 
+      provider, 
+      referenceId, 
+      TRANSACTION_STATUS.PENDING
+    ]);
     return result.rows[0];
   } catch (error) {
     console.error('[Transaction Repo] Error creating transaction:', error.message);
@@ -22,15 +35,12 @@ export async function createTransaction({ userId, amount, currency, provider, re
   }
 }
 
-// 2. Reading Data (Always respecting soft-deletes)
-
 /**
- * Fetches a transaction using the provider's unique reference ID (e.g., PayMongo Payment Intent ID).
- * This is crucial for webhooks to find the exact transaction they need to update.
+ * Fetches transaction by provider reference ID (used by webhooks).
  */
 export async function getTransactionByReference(referenceId) {
   const query = `
-    SELECT id, user_id, amount, currency, status, provider 
+    SELECT id, user_id, user_type, amount, currency, status, provider 
     FROM transactions 
     WHERE reference_id = $1 AND deleted_at IS NULL
     LIMIT 1;
@@ -46,31 +56,25 @@ export async function getTransactionByReference(referenceId) {
 }
 
 /**
- * Retrieves the transaction history for a specific user.
+ * Fetches transaction by ID.
  */
-export async function getUserTransactions(userId, limit = 20, offset = 0) {
+export async function getTransactionById(id) {
   const query = `
-    SELECT id, amount, currency, provider, status, created_at 
+    SELECT id, user_id, user_type, amount, currency, status, provider, reference_id, created_at 
     FROM transactions 
-    WHERE user_id = $1 AND deleted_at IS NULL
-    ORDER BY created_at DESC
-    LIMIT $2 OFFSET $3;
+    WHERE id = $1 AND deleted_at IS NULL
+    LIMIT 1;
   `;
 
   try {
-    const result = await pool.query(query, [userId, limit, offset]);
-    return result.rows;
+    const result = await pool.query(query, [id]);
+    return result.rows[0] || null;
   } catch (error) {
-    console.error(`[Transaction Repo] Error fetching history for user ${userId}:`, error.message);
+    console.error(`[Transaction Repo] Error fetching transaction ID ${id}:`, error.message);
     throw error;
   }
 }
 
-// 3. Updating State (Webhook Fulfillment)
-
-/**
- * Updates the transaction status when the webhook confirms success or failure.
- */
 export async function updateTransactionStatus(id, status) {
   const query = `
     UPDATE transactions 
@@ -84,29 +88,6 @@ export async function updateTransactionStatus(id, status) {
     return result.rows[0] || null;
   } catch (error) {
     console.error(`[Transaction Repo] Error updating status for ID ${id}:`, error.message);
-    throw error;
-  }
-}
-
-// 4. Soft Deletion (Cancellations/Voiding)
-
-/**
- * Soft deletes a transaction. The record remains in the database for auditing,
- * but will be hidden from application queries.
- */
-export async function softDeleteTransaction(id) {
-  const query = `
-    UPDATE transactions 
-    SET deleted_at = NOW(), updated_at = NOW()
-    WHERE id = $1 AND deleted_at IS NULL
-    RETURNING id;
-  `;
-
-  try {
-    const result = await pool.query(query, [id]);
-    return result.rowCount > 0; // Returns true if a row was successfully soft-deleted
-  } catch (error) {
-    console.error(`[Transaction Repo] Error soft deleting transaction ${id}:`, error.message);
     throw error;
   }
 }
