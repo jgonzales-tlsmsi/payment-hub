@@ -1,3 +1,4 @@
+// app/adapters/index.js
 // Import all individual provider adapters
 import * as sampleAdapter from './sample.adapter.js';
 

@@ -1,3 +1,4 @@
+// app/controllers/payments.controller.js
 import { checkoutSchema } from '../validations/checkout.validation.js';
 import * as transactionRepository from '../repositories/transaction.repository.js';
 // import { createCheckoutSession } from '../adapters/index.js'; // Provider adapter call

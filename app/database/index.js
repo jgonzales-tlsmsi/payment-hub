@@ -1,4 +1,4 @@
-// apps/payment-hub/app/db/index.js
+// app/database/index.js
 import { createMysqlPool } from "@starkapp/database";
 import { env } from "../config/env.js";
 

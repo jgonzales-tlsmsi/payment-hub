@@ -1,34 +1,50 @@
-import pool from '../db/index.js';
-import { TRANSACTION_STATUS, USER_TYPES } from '../config/constants.js';
+import pool from '../database/index.js';
+import { v4 as uuidv4 } from 'uuid';
+import { TRANSACTION_STATUS } from '../config/constants.js';
 
 /**
- * Creates a new transaction record during checkout.
+ * Creates a new transaction record (e.g., when a QR code is generated)
  */
 export async function createTransaction({ 
-  userId, 
-  userType = USER_TYPES.USER, 
-  amount, 
-  currency, 
+  sourceApp, 
+  internalReferenceId, 
+  amount, // Ensure this is passed as an integer (e.g., cents)
+  currency = 'PHP', 
+  paymentChannel, 
   provider, 
-  referenceId 
+  idempotencyKey = null 
 }) {
+  const id = uuidv4();
   const query = `
-    INSERT INTO transactions (user_id, user_type, amount, currency, provider, reference_id, status, created_at, updated_at)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
-    RETURNING id, reference_id, user_id, user_type, amount, currency, status, created_at;
+    INSERT INTO transactions (
+      id, source_app, internal_reference_id, amount, currency, 
+      payment_channel, provider, status, idempotency_key
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
   try {
-    const result = await pool.query(query, [
-      userId, 
-      userType, 
+    await pool.query(query, [
+      id, 
+      sourceApp, 
+      internalReferenceId, 
       amount, 
       currency, 
+      paymentChannel, 
       provider, 
-      referenceId, 
-      TRANSACTION_STATUS.PENDING
+      TRANSACTION_STATUS.PENDING, 
+      idempotencyKey
     ]);
-    return result.rows[0];
+
+    return {
+      id,
+      source_app: sourceApp,
+      internal_reference_id: internalReferenceId,
+      amount,
+      currency,
+      payment_channel: paymentChannel,
+      provider,
+      status: TRANSACTION_STATUS.PENDING
+    };
   } catch (error) {
     console.error('[Transaction Repo] Error creating transaction:', error.message);
     throw error;
@@ -36,56 +52,39 @@ export async function createTransaction({
 }
 
 /**
- * Fetches transaction by provider reference ID (used by webhooks).
- */
-export async function getTransactionByReference(referenceId) {
-  const query = `
-    SELECT id, user_id, user_type, amount, currency, status, provider 
-    FROM transactions 
-    WHERE reference_id = $1 AND deleted_at IS NULL
-    LIMIT 1;
-  `;
-
-  try {
-    const result = await pool.query(query, [referenceId]);
-    return result.rows[0] || null;
-  } catch (error) {
-    console.error(`[Transaction Repo] Error fetching reference ${referenceId}:`, error.message);
-    throw error;
-  }
-}
-
-/**
- * Fetches transaction by ID.
+ * Fetches transaction by ID
  */
 export async function getTransactionById(id) {
   const query = `
-    SELECT id, user_id, user_type, amount, currency, status, provider, reference_id, created_at 
+    SELECT id, source_app, internal_reference_id, amount, currency, 
+           payment_channel, provider, provider_tx_id, status 
     FROM transactions 
-    WHERE id = $1 AND deleted_at IS NULL
+    WHERE id = ? 
     LIMIT 1;
   `;
 
   try {
-    const result = await pool.query(query, [id]);
-    return result.rows[0] || null;
+    const [rows] = await pool.query(query, [id]);
+    return rows[0] || null;
   } catch (error) {
     console.error(`[Transaction Repo] Error fetching transaction ID ${id}:`, error.message);
     throw error;
   }
 }
 
-export async function updateTransactionStatus(id, status) {
+/**
+ * Updates transaction status and provider reference (e.g., upon successful payment)
+ */
+export async function updateTransactionStatus(id, status, providerTxId = null) {
   const query = `
     UPDATE transactions 
-    SET status = $1, updated_at = NOW()
-    WHERE id = $2 AND deleted_at IS NULL
-    RETURNING id, status, user_id;
+    SET status = ?, provider_tx_id = COALESCE(?, provider_tx_id)
+    WHERE id = ?
   `;
 
   try {
-    const result = await pool.query(query, [status, id]);
-    return result.rows[0] || null;
+    await pool.query(query, [status, providerTxId, id]);
+    return await getTransactionById(id); // Return updated state
   } catch (error) {
     console.error(`[Transaction Repo] Error updating status for ID ${id}:`, error.message);
     throw error;
