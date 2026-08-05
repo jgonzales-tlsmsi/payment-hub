@@ -1,5 +1,5 @@
 import pool from '../database/index.js';
-import { v4 as uuidv4 } from 'uuid';
+import crypto from 'crypto';
 import { TRANSACTION_STATUS } from '../config/constants.js';
 
 /**
@@ -14,7 +14,9 @@ export async function createTransaction({
   provider, 
   idempotencyKey = null 
 }) {
-  const id = uuidv4();
+  // Uses Node's native crypto to generate a UUID and prepends 'pi_' for the intent pattern
+  const id = `pi_${crypto.randomUUID().replace(/-/g, '')}`;
+  
   const query = `
     INSERT INTO transactions (
       id, source_app, internal_reference_id, amount, currency, 

@@ -15,7 +15,7 @@ const pool = mysql.createPool({
 
 pool.getConnection()
   .then(conn => {
-    console.log(`🚀 Payment Hub connected to MySQL database: ${env.PAYMENT_DB_NAME}`);
+    console.log(`🚀 Payment Hub connected to MySQL database: ${env.DB_NAME}`);
     conn.release();
   })
   .catch(err => {

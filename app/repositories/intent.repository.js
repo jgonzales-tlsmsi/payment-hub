@@ -7,28 +7,33 @@ import pool from '../database/index.js';
 export async function createIntent({ 
   uuid, 
   merchantId, 
-  merchantWalletId, 
+  merchantWalletId, // Note: Not in transactions schema, keeping for API signature
   amount, 
   merchantRef, 
-  operatorId 
+  operatorId        // Note: Not in transactions schema, keeping for API signature
 }) {
+  // Mapped to use the 'transactions' table and its available columns
   const query = `
-    INSERT INTO payment_intents (
-      settlement_uuid, 
-      merchant_id, 
-      merchant_wallet_id, 
-      principal_amount, 
-      merchant_ref, 
+    INSERT INTO transactions (
+      id, 
+      source_app, 
+      internal_reference_id, 
+      amount, 
+      currency,
       status, 
-      received_by,
-      payment_provider
-    ) VALUES (?, ?, ?, ?, ?, 'PENDING', ?, 'internal_wallet')
+      provider
+    ) VALUES (?, ?, ?, ?, 'PHP', 'PENDING', 'internal_wallet')
   `;
 
   try {
+    // Map merchantId -> source_app, merchantRef -> internal_reference_id
     const [result] = await pool.query(query, [
-      uuid, merchantId, merchantWalletId, amount, merchantRef, operatorId
+      uuid, 
+      merchantId, 
+      merchantRef, 
+      amount
     ]);
+    
     return result.insertId;
   } catch (error) {
     console.error('[Intent Repo] Error creating intent:', error.message);
@@ -40,11 +45,17 @@ export async function createIntent({
  * Fetches intent details by UUID (Called by Customer App upon scanning QR)
  */
 export async function getIntentByUuid(uuid) {
+  // Uses aliases (AS) to return the exact property names your controller expects 
+  // while querying the correct columns from the transactions table
   const query = `
     SELECT 
-      settlement_uuid, merchant_id, principal_amount, status, payment_provider 
-    FROM payment_intents 
-    WHERE settlement_uuid = ? 
+      id AS settlement_uuid, 
+      source_app AS merchant_id, 
+      amount AS principal_amount, 
+      status, 
+      provider AS payment_provider 
+    FROM transactions 
+    WHERE id = ? 
     LIMIT 1
   `;
 
