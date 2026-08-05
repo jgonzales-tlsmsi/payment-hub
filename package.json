@@ -8,8 +8,10 @@
     "dev": "nodemon --require dotenv/config app.js"
   },
   "dependencies": {
-    "@starkapp/database": "*",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "mysql2": "^3.23.2",
+    "uuid": "^14.0.1",
+    "zod": "^4.4.3"
   }
 }

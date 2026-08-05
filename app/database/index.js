@@ -1,14 +1,16 @@
 // app/database/index.js
-import { createMysqlPool } from "@starkapp/database";
+import mysql from 'mysql2/promise';
 import { env } from "../config/env.js";
 
-const pool = createMysqlPool({
-  host: env.PAYMENT_DB_HOST,
-  user: env.PAYMENT_DB_USER,
-  password: env.PAYMENT_DB_PASSWORD,
-  database: env.PAYMENT_DB_NAME,
-  port: env.PAYMENT_DB_PORT, 
+const pool = mysql.createPool({
+  host: env.DB_HOST,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  database: env.DB_NAME,
+  port: env.DB_PORT, 
+  waitForConnections: true,
   connectionLimit: 50,
+  queueLimit: 0
 });
 
 pool.getConnection()

@@ -12,11 +12,11 @@ const envSchema = z.object({
   PORT: z.string().default("3000"),
   
   // Database Configuration
-  PAYMENT_DB_HOST: z.string().min(1, "Database host is required"),
-  PAYMENT_DB_USER: z.string().min(1, "Database user is required"),
-  PAYMENT_DB_PASSWORD: z.string().min(1, "Database password is required"),
-  PAYMENT_DB_NAME: z.string().min(1, "Database name is required"),
-  PAYMENT_DB_PORT: z.string().transform(Number).default("3306"),
+  DB_HOST: z.string().min(1, "Database host is required"),
+  DB_USER: z.string().min(1, "Database user is required"),
+  DB_PASSWORD: z.string().min(1, "Database password is required"),
+  DB_NAME: z.string().min(1, "Database name is required"),
+  DB_PORT: z.string().transform(Number).default("3306"),
   
   // Future Payment Gateway Keys (Example)
   // STRIPE_SECRET_KEY: z.string().min(1, "Stripe key is required"),

@@ -4,6 +4,7 @@ import express from 'express';
 import pool from './app/database/index.js'; 
 import paymentsRouter from './app/routes/v1/payments.js';
 import webhooksRouter from './app/routes/v1/webhooks.js';
+import intentsRouter from './app/routes/v1/intent.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -13,6 +14,7 @@ app.use(express.json());
 // Mount clean v1 routes (No redundant /api prefix)
 app.use('/v1/payments', paymentsRouter);
 app.use('/v1/webhooks', webhooksRouter);
+app.use('/v1/intents', intentsRouter);
 
 // Health check endpoint
 app.get('/health', (req, res) => {

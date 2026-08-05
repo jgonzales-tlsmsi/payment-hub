@@ -16,7 +16,7 @@ export const TRANSACTION_STATUS = {
 export const PAYMENT_PROVIDERS = {
   PAYMONGO: 'paymongo',
   STRIPE: 'stripe',
-  INTERNAL_WALLET: 'internal_wallet' // Added for QR ecosystem
+  INTERNAL_WALLET: 'starkpay' // Added for QR ecosystem
 };
 
 export const INTENT_STATUS = {
